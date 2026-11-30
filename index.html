@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taller de la cadena de bloques</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=DM+Mono:wght@400;500&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Idea: un billete grabado. Papel de seguridad, tinta verde, sello rojo; cada hash es una huella de color. Un solo mundo visual, claro. */
+:root{
+  color-scheme: light;
+  --paper:#e8eee7; --paper-2:#f4f7f1; --paper-3:#dbe4da;
+  --ink:#10261f; --ink-2:#44584f; --line:#9db3a6;
+  --green:#1f6b52; --green-soft:#cfe3d6;
+  --red:#c8372d; --red-soft:#f3d6d0;
+  --ochre:#a87a1c; --ochre-soft:#efe2b8;
+  --display:"Bricolage Grotesque","Hanken Grotesk","Segoe UI",system-ui,sans-serif;
+  --body:"Hanken Grotesk","Segoe UI",system-ui,sans-serif;
+  --mono:"DM Mono",ui-monospace,"SFMono-Regular",Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 17px/1.55 var(--body);
+  background-image:repeating-linear-gradient(0deg,transparent 0 31px,rgba(31,107,82,.07) 31px 32px);}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.04;letter-spacing:-.02em}
+p{margin:0}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--ochre);outline-offset:2px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+
+/* ---------- barra de progreso ---------- */
+.rail{position:sticky;top:0;z-index:20;background:rgba(232,238,231,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.rail .wrap{display:flex;align-items:center;gap:14px;min-height:56px}
+.rail .brand{font:700 18px var(--display);white-space:nowrap;margin-right:auto}
+.rail nav{display:flex;gap:4px;flex-wrap:wrap}
+.rail a{display:flex;align-items:center;gap:7px;text-decoration:none;color:var(--ink-2);font:500 13px var(--mono);padding:6px 9px;border-radius:99px;border:1px solid transparent}
+.rail a .n{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font-size:11px;background:var(--paper-2)}
+.rail a.on{color:var(--ink);border-color:var(--line);background:var(--paper-2)}
+.rail a.done .n{background:var(--green);border-color:var(--green);color:#fff}
+.rail .score{font:500 13px var(--mono);white-space:nowrap;color:var(--ink-2)}
+@media (max-width:760px){.rail a .t{display:none}.rail .brand{font-size:16px}}
+
+/* ---------- portada ---------- */
+.hero{padding:44px 0 30px}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:36px;align-items:center}
+.eyebrow{font:500 12px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--green)}
+.hero h1{font-size:clamp(42px,6.8vw,88px);font-weight:800;margin:12px 0 18px}
+.hero h1 em{font-style:normal;font-weight:500;color:var(--green)}
+.hero p.lead{font-size:19px;max-width:54ch;color:var(--ink-2)}
+.hero .facts{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:22px;font:500 13px var(--mono);color:var(--ink-2)}
+.hero .facts b{color:var(--ink);font-weight:500}
+.medal{position:relative;aspect-ratio:1;max-width:440px;width:100%;justify-self:center}
+.medal canvas{width:100%;height:100%;display:block}
+.medal .serial{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;background:var(--paper);padding:10px 14px;border:1px solid var(--line);border-radius:4px;box-shadow:0 0 0 4px var(--paper)}
+.medal .serial small{display:block;font:500 10px var(--mono);letter-spacing:.18em;text-transform:uppercase;color:var(--ink-2)}
+.medal .serial span{font:500 15px var(--mono);letter-spacing:.06em}
+@media (max-width:860px){.hero .wrap{grid-template-columns:1fr}.medal{max-width:300px;order:-1}}
+
+/* ---------- secciones ---------- */
+section.step{padding:46px 0;border-top:1px solid var(--line)}
+.head{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 22px;align-items:end;margin-bottom:22px}
+.head .num{font:800 clamp(60px,8.4vw,104px)/.8 var(--display);color:transparent;-webkit-text-stroke:1.2px var(--green)}
+.head h2{font-size:clamp(30px,4.2vw,50px);font-weight:700}
+.head p{grid-column:2;max-width:64ch;color:var(--ink-2)}
+@media (max-width:600px){.head{grid-template-columns:1fr}.head p{grid-column:1}}
+
+.note{position:relative;background:var(--paper-2);border:1px solid var(--line);border-radius:6px;padding:20px;box-shadow:inset 0 0 0 4px var(--paper-2),inset 0 0 0 5px rgba(31,107,82,.22)}
+.note.pad{padding:24px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+@media (max-width:820px){.grid2{grid-template-columns:1fr}}
+label{display:block;font:500 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2);margin-bottom:5px}
+input[type=text],textarea,select{width:100%;background:#fff;border:1px solid var(--line);border-radius:4px;padding:9px 11px;font:400 16px var(--body)}
+textarea{resize:vertical;min-height:84px;display:block}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.fields{display:grid;gap:12px}
+.fields.two{grid-template-columns:1fr 1fr}
+.btn{cursor:pointer;border:1.5px solid var(--ink);background:var(--ink);color:var(--paper-2);padding:9px 16px;border-radius:99px;font:600 15px var(--body);transition:transform .12s}
+.btn:hover{transform:translateY(-1px)}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn.warn{background:var(--red);border-color:var(--red)}
+.btn.small{padding:6px 12px;font-size:13px}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.hex{font:400 13px/1.45 var(--mono);word-break:break-all;color:var(--ink)}
+.hex b{font-weight:500;color:var(--red);background:var(--red-soft)}
+.hex i{font-style:normal;color:var(--green);font-weight:500;background:var(--green-soft)}
+.fp{height:16px;border-radius:2px;border:1px solid rgba(16,38,31,.35);width:100%}
+.fp.big{height:34px}
+.fp.tiny{height:9px}
+.kv{font:500 12px var(--mono);color:var(--ink-2);letter-spacing:.04em}
+.kv b{color:var(--ink);font-weight:500}
+.bignum{font:700 46px/1 var(--display);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.stamp{display:inline-block;font:500 12px var(--mono);letter-spacing:.2em;text-transform:uppercase;padding:5px 10px 4px;border:2px solid currentColor;border-radius:4px;transform:rotate(-4deg);color:var(--green);background:rgba(207,227,214,.5)}
+.stamp.bad{color:var(--red);background:rgba(243,214,208,.6);transform:rotate(3deg)}
+.stamp.wait{color:var(--ochre);background:rgba(239,226,184,.6);transform:rotate(-2deg)}
+.stamp.pop{animation:thump .35s cubic-bezier(.2,1.6,.4,1)}
+@keyframes thump{from{transform:scale(1.9) rotate(-12deg);opacity:0}to{opacity:1}}
+.diff{display:flex;gap:16px;flex-wrap:wrap;align-items:baseline;margin-top:12px}
+.diff .bignum{color:var(--red)}
+
+/* tarjetas de bloque */
+.chain{display:grid;grid-template-columns:repeat(auto-fit,minmax(236px,1fr));gap:14px}
+.blk{background:var(--paper-2);border:1.5px solid var(--green);border-radius:6px;padding:14px;display:grid;gap:10px;transition:border-color .2s,background .2s}
+.blk.bad{border-color:var(--red);background:#fbf1ee}
+.blk .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.blk .top h3{font-size:24px;font-weight:700}
+.blk .link{display:flex;align-items:center;gap:8px}
+.blk .link svg{flex:none}
+.blk.bad .link svg path{stroke:var(--red)}
+
+/* red de nodos */
+.nodes{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+.node{background:var(--paper-2);border:1.5px solid var(--line);border-radius:6px;padding:16px;display:grid;gap:10px}
+.node.win{border-color:var(--green)}
+.node.lose{border-color:var(--red);background:#fbf1ee}
+.node h3{font-size:22px}
+.mini{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.mini div{border:1px solid var(--line);border-radius:3px;padding:5px;background:#fff;font:500 10px var(--mono);display:grid;gap:4px}
+.mini div.chg{border-color:var(--red);background:var(--red-soft)}
+.verdict{margin-top:16px;padding:14px 16px;border-left:0;border-radius:6px;background:var(--paper-3);font-weight:500}
+.verdict.good{background:var(--green-soft)}
+.verdict.bad{background:var(--red-soft)}
+
+/* crédito de carbono */
+.token{display:grid;gap:12px;align-content:start}
+.token .cert{border:1.5px solid var(--green);border-radius:6px;padding:18px;background:
+  radial-gradient(circle at 85% 20%,rgba(31,107,82,.13),transparent 55%),var(--paper-2)}
+.token .cert h3{font-size:30px;font-weight:800}
+.token .cert .serialno{font:500 13px var(--mono);letter-spacing:.1em;color:var(--ink-2)}
+.token dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:12px 0 0;font-size:15px}
+.token dt{font:500 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2);padding-top:3px}
+.token dd{margin:0;font-weight:600}
+.actions{display:grid;gap:8px}
+.actions .btn{text-align:left;border-radius:6px}
+.ledger{display:grid;gap:8px;align-content:start}
+.entry{border:1px solid var(--line);border-radius:5px;padding:10px 12px;background:#fff;display:grid;gap:6px}
+.entry.rej{border-color:var(--red);background:var(--red-soft)}
+.entry .t{display:flex;justify-content:space-between;gap:10px;align-items:baseline;font-weight:600}
+.entry .t span{font:500 11px var(--mono);color:var(--ink-2);white-space:nowrap}
+.entry p{font-size:14px;color:var(--ink-2)}
+.empty{color:var(--ink-2);font-style:italic;font-size:15px}
+.caveat{margin-top:18px;background:var(--ochre-soft);border-radius:6px;padding:16px 18px}
+.caveat b{font-family:var(--display);font-size:20px;display:block;margin-bottom:4px}
+
+/* pregunta */
+.quiz{margin-top:22px;border:1px dashed var(--green);border-radius:6px;padding:18px}
+.quiz .q{font:700 21px/1.2 var(--display);margin-bottom:12px;max-width:60ch}
+.quiz .opts{display:grid;gap:8px}
+.quiz button{cursor:pointer;text-align:left;background:var(--paper-2);border:1.5px solid var(--line);border-radius:6px;padding:10px 14px}
+.quiz button:hover{border-color:var(--ink)}
+.quiz button.ok{border-color:var(--green);background:var(--green-soft);font-weight:600}
+.quiz button.no{border-color:var(--red);background:var(--red-soft)}
+.quiz .fb{margin-top:10px;font-size:15px;color:var(--ink-2);min-height:1.5em}
+
+footer{border-top:1px solid var(--line);padding:30px 0 50px;color:var(--ink-2);font-size:14px}
+footer .wrap{display:grid;gap:8px;max-width:820px;margin-left:auto;margin-right:auto}
+.finale{font:500 13px/1.4 var(--body);color:var(--ink-2);margin-top:4px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<div class="rail">
+  <div class="wrap">
+    <span class="brand">Taller de la cadena</span>
+    <nav aria-label="Pasos" id="nav"></nav>
+    <span class="score" id="score">0 de 5 resueltas</span>
+  </div>
+</div>
+
+<header class="hero">
+  <div class="wrap">
+    <div>
+      <div class="eyebrow">Blockchain · INNOVACIÓN Y TECNOLOGÍA EN FINANZAS SOSTENIBLES</div>
+      <h1>Construye una cadena. <em>Luego intenta romperla.</em></h1>
+      <p class="lead">Una cadena de bloques es un libro contable que nadie puede corregir a escondidas. En cinco pasos vas a fabricar una, falsificarla y descubrir qué protege de verdad cuando el activo es un crédito de carbono.</p>
+      <div class="facts"><span><b>5</b> pasos</span><span><b>10–15</b> minutos</span><span>Todo ocurre en tu navegador con <b>SHA-256</b> real</span></div>
+    </div>
+    <div class="medal" aria-hidden="true">
+      <canvas id="rosette" width="880" height="880"></canvas>
+      <div class="serial"><small>Huella del texto del paso 1</small><span id="serial">········</span></div>
+    </div>
+  </div>
+</header>
+
+<main>
+<!-- 01 -->
+<section class="step" id="huella"><div class="wrap">
+  <div class="head"><div class="num">01</div><h2>La huella digital</h2>
+    <p>Una función hash convierte cualquier texto en una huella de 64 caracteres. El mismo texto da siempre la misma huella. Cambia una letra y la huella entera cambia. Pruébalo: el grabado de arriba se dibuja con ella.</p></div>
+  <div class="grid2">
+    <div class="note pad">
+      <label for="t1">Escribe aquí lo que quieras</label>
+      <textarea id="t1">Ana envía 250 dólares a su madre en Oaxaca</textarea>
+      <div class="row" style="margin-top:12px">
+        <button class="btn small" id="b1">Cambiar una sola letra</button>
+        <button class="btn small ghost" id="b1r">Volver al texto inicial</button>
+      </div>
+    </div>
+    <div class="note pad">
+      <label>Huella actual (SHA-256)</label>
+      <div class="fp big" id="fp1"></div>
+      <p class="hex" id="hx1" style="margin-top:8px"></p>
+      <label style="margin-top:14px">Huella anterior</label>
+      <div class="fp" id="fp1b"></div>
+      <div class="diff"><span class="bignum" id="d1">0</span><span class="kv" id="d1t">de 64 caracteres han cambiado respecto a la huella anterior</span></div>
+    </div>
+  </div>
+  <div class="quiz" data-q="0"></div>
+</div></section>
+
+<!-- 02 -->
+<section class="step" id="bloque"><div class="wrap">
+  <div class="head"><div class="num">02</div><h2>El bloque y su sello</h2>
+    <p>Un bloque guarda datos y un número de prueba. La red solo lo acepta si su huella empieza por varios ceros. No hay atajo: hay que probar números uno tras otro hasta acertar. Ese esfuerzo es minar.</p></div>
+  <div class="grid2">
+    <div class="note pad">
+      <div class="fields">
+        <div class="fields two">
+          <div><label for="s2a">Quién paga</label><input type="text" id="s2a" value="Ana (Los Ángeles)"></div>
+          <div><label for="s2b">Quién recibe</label><input type="text" id="s2b" value="Rosa (Oaxaca)"></div>
+        </div>
+        <div class="fields two">
+          <div><label for="s2c">Importe</label><input type="text" id="s2c" value="250 USD"></div>
+          <div><label for="s2d">Dificultad</label>
+            <select id="s2d"><option value="2">Fácil: empieza por 00</option><option value="3" selected>Media: empieza por 000</option><option value="4">Alta: empieza por 0000</option></select></div>
+        </div>
+        <div class="row"><button class="btn" id="mine2">Minar el bloque</button><span class="kv" id="mine2t">Cambia cualquier dato y el sello se rompe.</span></div>
+      </div>
+    </div>
+    <div class="note pad">
+      <div class="row" style="justify-content:space-between;align-items:flex-start">
+        <div><label>Número de prueba</label><div class="bignum" id="n2">0</div></div>
+        <span class="stamp" id="st2">Sellado</span>
+      </div>
+      <label style="margin-top:14px">Huella del bloque</label>
+      <div class="fp big" id="fp2"></div>
+      <p class="hex" id="hx2" style="margin-top:8px"></p>
+      <p class="kv" id="w2" style="margin-top:10px"></p>
+    </div>
+  </div>
+  <div class="quiz" data-q="1"></div>
+</div></section>
+
+<!-- 03 -->
+<section class="step" id="cadena"><div class="wrap">
+  <div class="head"><div class="num">03</div><h2>La cadena</h2>
+    <p>Cada bloque copia la huella del anterior. Edita el texto de un bloque antiguo y mira qué les pasa a todos los que vienen detrás. Después intenta arreglarlo.</p></div>
+  <div class="chain" id="chain"></div>
+  <div class="row" style="margin-top:14px;justify-content:space-between">
+    <span class="kv" id="c3w">Intentos gastados en reparar la cadena: <b>0</b></span>
+    <button class="btn small ghost" id="c3r">Restaurar la cadena original</button>
+  </div>
+  <div class="quiz" data-q="2"></div>
+</div></section>
+
+<!-- 04 -->
+<section class="step" id="red"><div class="wrap">
+  <div class="head"><div class="num">04</div><h2>La red</h2>
+    <p>Reparar una cadena es posible si tienes potencia de cálculo. Por eso el libro no vive en un solo sitio: tres nodos guardan la misma copia y la mayoría decide cuál vale. Falsifica uno, vota, y luego prueba con dos.</p></div>
+  <div class="nodes" id="nodes"></div>
+  <div class="row" style="margin-top:14px">
+    <button class="btn" id="vote">Votar: ¿qué cadena es la buena?</button>
+    <button class="btn small ghost" id="n4r">Reiniciar la red</button>
+  </div>
+  <div class="verdict" id="verdict">Las tres copias coinciden. Falsifica un nodo para ver cómo responde la red.</div>
+  <div class="quiz" data-q="3"></div>
+</div></section>
+
+<!-- 05 -->
+<section class="step" id="credito"><div class="wrap">
+  <div class="head"><div class="num">05</div><h2>Un crédito de carbono</h2>
+    <p>Un crédito representa una tonelada de CO₂ evitada o capturada. Su mayor riesgo contable es que se venda o se use dos veces. Emite uno, muévelo y trata de hacer trampa.</p></div>
+  <div class="grid2">
+    <div class="token">
+      <div class="cert">
+        <div class="row" style="justify-content:space-between;align-items:flex-start">
+          <div><div class="serialno">CO2-RV-2026-000427</div><h3>1 tonelada de CO₂</h3></div>
+          <span class="stamp wait" id="tkst">Sin emitir</span>
+        </div>
+        <dl>
+          <dt>Proyecto</dt><dd>Cooperativa Río Verde, reforestación (ejemplo ficticio)</dd>
+          <dt>Titular</dt><dd id="tkown">Nadie todavía</dd>
+          <dt>Estado</dt><dd id="tkstate">Pendiente de verificación</dd>
+        </dl>
+      </div>
+      <div class="actions" id="actions"></div>
+      <button class="btn small ghost" id="tkr" style="justify-self:start">Empezar de nuevo</button>
+    </div>
+    <div>
+      <label>Registro en la cadena</label>
+      <div class="ledger" id="ledger"></div>
+    </div>
+  </div>
+  <div class="caveat"><b>Lo que la cadena no ve</b>
+    El registro impide vender o usar dos veces el mismo crédito. No sabe si los árboles se plantaron ni si siguen en pie: ese dato lo aporta un verificador humano. En 2022 el certificador Verra prohibió convertir en tokens créditos que ya estaban retirados, porque el token seguía circulando mientras el beneficio ambiental ya se había usado.</div>
+  <div class="quiz" data-q="4"></div>
+</div></section>
+</main>
+
+<footer><div class="wrap">
+  <p>Demostración simplificada con fines docentes. Las huellas son SHA-256 reales calculadas en tu navegador; una red real tiene miles de nodos, una dificultad muchísimo mayor y reglas de consenso más complejas. Los nombres de personas, empresas y proyectos son ficticios.</p>
+  <p class="finale">Daniel Hernández de la Iglesia - Universidad de Salamanca</p>
+</div></footer>
+
+<script>
+"use strict";
+/* ---------- SHA-256 síncrono ---------- */
+const sha256=(()=>{
+  const K=[],H0=[];let n=2,c=0;
+  const isP=x=>{for(let i=2;i*i<=x;i++)if(x%i===0)return false;return true};
+  while(c<64){if(isP(n)){if(c<8)H0[c]=(Math.sqrt(n)%1*4294967296)|0;K[c++]=(Math.cbrt(n)%1*4294967296)|0}n++}
+  const enc=new TextEncoder(),W=new Int32Array(64);
+  return s=>{
+    const m=enc.encode(s),l=m.length,L=((l+9+63)>>6)<<6,b=new Uint8Array(L);b.set(m);b[l]=0x80;
+    const dv=new DataView(b.buffer);dv.setUint32(L-8,Math.floor(l/536870912));dv.setUint32(L-4,(l<<3)>>>0);
+    let h=H0.slice();
+    for(let o=0;o<L;o+=64){
+      for(let i=0;i<16;i++)W[i]=dv.getInt32(o+i*4);
+      for(let i=16;i<64;i++){const x=W[i-15],y=W[i-2];
+        W[i]=(W[i-16]+((x>>>7|x<<25)^(x>>>18|x<<14)^(x>>>3))+W[i-7]+((y>>>17|y<<15)^(y>>>19|y<<13)^(y>>>10)))|0}
+      let [a,b2,c2,d,e,f,g,hh]=h;
+      for(let i=0;i<64;i++){
+        const t1=(hh+((e>>>6|e<<26)^(e>>>11|e<<21)^(e>>>25|e<<7))+((e&f)^(~e&g))+K[i]+W[i])|0;
+        const t2=(((a>>>2|a<<30)^(a>>>13|a<<19)^(a>>>22|a<<10))+((a&b2)^(a&c2)^(b2&c2)))|0;
+        hh=g;g=f;f=e;e=(d+t1)|0;d=c2;c2=b2;b2=a;a=(t1+t2)|0}
+      h=[h[0]+a|0,h[1]+b2|0,h[2]+c2|0,h[3]+d|0,h[4]+e|0,h[5]+f|0,h[6]+g|0,h[7]+hh|0];
+    }
+    return h.map(x=>(x>>>0).toString(16).padStart(8,"0")).join("");
+  };
+})();
+
+/* ---------- utilidades ---------- */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const nf=n=>n.toLocaleString("es-ES");
+const PAL=["#10261f","#1f4d3d","#1f6b52","#3d8f6f","#74b394","#b5d6bf","#e3d9a6","#d9b54a","#b88a2b","#c96b2c","#c8372d","#8f2740","#5b2a5e","#34406e","#3f6f9a","#8fb7c9"];
+const strip=h=>{let s=[];for(let i=0;i<64;i++){const c=PAL[parseInt(h[i],16)];s.push(`${c} ${i*1.5625}% ${(i+1)*1.5625}%`)}return `linear-gradient(90deg,${s.join(",")})`};
+const paint=(el,h)=>{el.style.background=strip(h)};
+const short=h=>h.slice(0,8)+"…"+h.slice(-6);
+const reduced=matchMedia("(prefers-reduced-motion:reduce)").matches;
+const frame=()=>new Promise(r=>requestAnimationFrame(r));
+const blockHash=b=>sha256(b.n+"|"+b.prev+"|"+b.data+"|"+b.nonce);
+function mineSync(b,zeros){const p="0".repeat(zeros);let tries=0;b.nonce=0;for(;;){tries++;b.hash=blockHash(b);if(b.hash.startsWith(p))return tries;b.nonce++}}
+async function mineAnim(b,zeros,tick){
+  const p="0".repeat(zeros),batch=reduced?1e9:({2:6,3:70,4:900}[zeros]||70);let tries=0;b.nonce=0;
+  for(;;){for(let i=0;i<batch;i++){tries++;b.hash=blockHash(b);if(b.hash.startsWith(p)){tick(b,tries,true);return tries}b.nonce++}
+    tick(b,tries,false);await frame()}
+}
+const hexMarked=(h,zeros)=>{let z=0;while(z<zeros&&h[z]==="0")z++;return z===zeros?`<i>${h.slice(0,z)}</i>${h.slice(z)}`:`<b>${h.slice(0,zeros)}</b>${h.slice(zeros)}`};
+const setStamp=(el,cls,txt)=>{const ch=el.textContent!==txt;el.className="stamp "+cls+(ch?" pop":"");el.textContent=txt};
+const LINK='<svg width="26" height="14" viewBox="0 0 26 14" fill="none"><path d="M10 3H6a4 4 0 0 0 0 8h4M16 3h4a4 4 0 0 1 0 8h-4M8 7h10" stroke="#1f6b52" stroke-width="2" stroke-linecap="round"/></svg>';
+
+/* ---------- grabado de la portada ---------- */
+const cv=$("rosette"),cx=cv.getContext("2d");let rosHash=sha256(""),phase=0,heroOn=true;
+function rosette(){
+  const b=[];for(let i=0;i<16;i++)b.push(parseInt(rosHash.substr(i*2,2),16));
+  const S=cv.width,c=S/2;cx.clearRect(0,0,S,S);cx.lineWidth=1.1;
+  const layer=(R,n,m,amp,col,rot,count)=>{cx.strokeStyle=col;
+    for(let k=0;k<count;k++){const off=k/count*Math.PI*2/n;cx.beginPath();
+      for(let i=0;i<=360;i++){const t=i/360*Math.PI*2;
+        const r=R*(1+amp*Math.sin(n*t+off*n+rot)+amp*.45*Math.cos(m*t-rot*1.7+k*.21));
+        const x=c+r*Math.cos(t),y=c+r*Math.sin(t);i?cx.lineTo(x,y):cx.moveTo(x,y)}
+      cx.closePath();cx.stroke()}};
+  layer(S*.335,6+b[0]%9,3+b[1]%7,.10+b[2]/255*.11,"rgba(31,107,82,.42)",phase,26);
+  layer(S*.21,5+b[3]%8,4+b[4]%9,.13+b[5]/255*.12,"rgba(168,122,28,.5)",-phase*1.3,18);
+  layer(S*.44,10+b[6]%10,2+b[7]%5,.035+b[8]/255*.03,"rgba(16,38,31,.3)",phase*.6,9);
+}
+function spin(){if(heroOn&&!reduced){phase+=.004;rosette()}requestAnimationFrame(spin)}
+new IntersectionObserver(e=>{heroOn=e[0].isIntersecting}).observe(cv);
+
+/* ---------- 01 huella ---------- */
+const T1=$("t1"),T1_0=T1.value;let prev1=sha256(T1.value);
+function upd1(){
+  const h=sha256(T1.value);let d=0;for(let i=0;i<64;i++)if(h[i]!==prev1[i])d++;
+  paint($("fp1"),h);paint($("fp1b"),prev1);
+  $("hx1").innerHTML=[...h].map((ch,i)=>ch!==prev1[i]?`<b>${ch}</b>`:ch).join("");
+  $("d1").textContent=d;
+  $("d1t").textContent=d?"de 64 caracteres han cambiado respecto a la huella anterior":"de 64 caracteres han cambiado: el texto es el mismo";
+  $("serial").textContent=h.slice(0,4).toUpperCase()+" "+h.slice(4,8).toUpperCase()+" "+h.slice(8,12).toUpperCase();
+  rosHash=h;if(reduced||!heroOn)rosette();return h;
+}
+T1.addEventListener("input",()=>{const h=upd1();clearTimeout(T1._t);T1._t=setTimeout(()=>{prev1=h},900)});
+$("b1").onclick=()=>{prev1=sha256(T1.value);const v=T1.value||"a",i=Math.floor(Math.random()*v.length),abc="aeioumnrst";let ch;
+  do{ch=abc[Math.floor(Math.random()*abc.length)]}while(ch===v[i]);T1.value=v.slice(0,i)+ch+v.slice(i+1);upd1()};
+$("b1r").onclick=()=>{prev1=sha256(T1.value);T1.value=T1_0;upd1()};
+
+/* ---------- 02 bloque ---------- */
+const B2={n:1,prev:"0".repeat(64),data:"",nonce:0,hash:""};let busy2=false,spent2=0;
+const data2=()=>$("s2a").value+" → "+$("s2b").value+": "+$("s2c").value;
+function show2(valid,msg){const z=+$("s2d").value;
+  $("n2").textContent=nf(B2.nonce);paint($("fp2"),B2.hash);$("hx2").innerHTML=hexMarked(B2.hash,z);
+  if(valid!==null)setStamp($("st2"),valid?"":"bad",valid?"Sellado":"Sello roto");if(msg)$("w2").innerHTML=msg}
+function edit2(){if(busy2)return;B2.data=data2();B2.hash=blockHash(B2);const z=+$("s2d").value,ok=B2.hash.startsWith("0".repeat(z));
+  show2(ok,ok?"":"La huella ya no empieza por "+"0".repeat(z)+". Hay que volver a minar.")}
+["s2a","s2b","s2c"].forEach(i=>$(i).addEventListener("input",edit2));$("s2d").addEventListener("change",edit2);
+$("mine2").onclick=async()=>{if(busy2)return;busy2=true;$("mine2").disabled=true;B2.data=data2();const z=+$("s2d").value,t0=performance.now();
+  setStamp($("st2"),"wait","Minando");
+  const tries=await mineAnim(B2,z,(b,t)=>{$("n2").textContent=nf(b.nonce);paint($("fp2"),b.hash);$("hx2").innerHTML=hexMarked(b.hash,z);$("w2").innerHTML="Intentos: <b>"+nf(t)+"</b>"});
+  spent2+=tries;busy2=false;$("mine2").disabled=false;
+  show2(true,"Encontrado tras <b>"+nf(tries)+"</b> intentos en "+((performance.now()-t0)/1000).toFixed(1).replace(".",",")+" s. Cada cero extra multiplica el trabajo por 16: de ahí sale el consumo de energía de Bitcoin.")};
+
+/* ---------- 03 cadena ---------- */
+const Z=3,SEED=["Emisión: bono verde por 1.000.000 USD","Ana compra 50 títulos","Ana vende 20 títulos a Luis","Pago de cupón: 3 % a los tenedores"];
+const fresh=()=>{const a=[];SEED.forEach((d,i)=>{const b={n:i+1,prev:i?a[i-1].hash:"0".repeat(64),data:d,nonce:0,hash:""};mineSync(b,Z);a.push(b)});return a};
+const GENESIS=fresh();let C3=GENESIS.map(b=>({...b})),spent3=0;
+const ok3=i=>C3[i].hash.startsWith("0".repeat(Z))&&(i===0||ok3(i-1));
+function relink(from){for(let i=from;i<C3.length;i++){if(i)C3[i].prev=C3[i-1].hash;C3[i].hash=blockHash(C3[i])}}
+function draw3(build){
+  const el=$("chain");
+  if(build)el.innerHTML=C3.map((b,i)=>`<div class="blk" id="k${i}"><div class="top"><h3>Bloque ${b.n}</h3><span class="stamp" id="k${i}s"></span></div>
+    <div><label for="k${i}d">Datos</label><input type="text" id="k${i}d" value="${esc(b.data)}"></div>
+    <div><label>Huella del bloque anterior</label><div class="link">${i?LINK:""}<div class="fp" id="k${i}p"></div></div></div>
+    <div><label>Huella propia</label><div class="fp" id="k${i}h"></div><p class="hex" id="k${i}x" style="margin-top:5px"></p></div>
+    <div class="row" style="justify-content:space-between"><span class="kv">Prueba <b id="k${i}n"></b></span><button class="btn small" id="k${i}m">Reminar</button></div></div>`).join("");
+  C3.forEach((b,i)=>{const self=b.hash.startsWith("0".repeat(Z)),all=ok3(i);
+    $("k"+i).classList.toggle("bad",!all);setStamp($("k"+i+"s"),all?"":"bad",all?"Válido":(self?"Enlace roto":"Sello roto"));
+    paint($("k"+i+"p"),b.prev);paint($("k"+i+"h"),b.hash);$("k"+i+"x").innerHTML=hexMarked(b.hash,Z).replace(/(.{22}).*$/,"$1…");
+    $("k"+i+"n").textContent=nf(b.nonce);$("k"+i+"m").disabled=self||(i>0&&!ok3(i-1));
+    if(build){$("k"+i+"d").addEventListener("input",e=>{C3[i].data=e.target.value;relink(i);draw3()});
+      $("k"+i+"m").onclick=async()=>{const btn=$("k"+i+"m");btn.disabled=true;
+        const t=await mineAnim(C3[i],Z,bb=>{paint($("k"+i+"h"),bb.hash);$("k"+i+"n").textContent=nf(bb.nonce)});spent3+=t;relink(i+1);draw3()}}});
+  $("c3w").innerHTML="Intentos gastados en reparar la cadena: <b>"+nf(spent3)+"</b>";
+}
+$("c3r").onclick=()=>{C3=GENESIS.map(b=>({...b}));spent3=0;draw3(true)};
+
+/* ---------- 04 red ---------- */
+const NAMES=["Nodo São Paulo","Nodo Bogotá","Nodo Ciudad de México"],FAKE="Ana compra 5.000 títulos";
+const FORGED=(()=>{const a=GENESIS.map(b=>({...b}));a[1].data=FAKE;for(let i=1;i<a.length;i++){if(i)a[i].prev=a[i-1].hash;mineSync(a[i],Z)}return a})();
+let N4=[0,0,0],voted=null;
+function draw4(){
+  $("nodes").innerHTML=N4.map((f,i)=>{const ch=f?FORGED:GENESIS,last=ch[3].hash,cls=voted?(voted.win===f?"win":"lose"):"";
+    return `<div class="node ${cls}"><div class="row" style="justify-content:space-between"><h3>${NAMES[i]}</h3>${voted?`<span class="stamp ${voted.win===f?"":"bad"}">${voted.win===f?"Aceptado":"Rechazado"}</span>`:""}</div>
+    <div class="mini">${ch.map((b,j)=>`<div class="${b.hash!==GENESIS[j].hash?"chg":""}">B${b.n}<span class="fp tiny" style="background:${strip(b.hash)}"></span></div>`).join("")}</div>
+    <p style="font-size:14px;color:var(--ink-2)">Bloque 2: <b style="color:var(--ink)">${esc(ch[1].data)}</b></p>
+    <div><label>Huella final de su copia</label><div class="fp" style="background:${strip(last)}"></div><p class="hex" style="margin-top:4px">${short(last)}</p></div>
+    <button class="btn small ${f?"ghost":"warn"}" data-n="${i}">${f?"Deshacer la falsificación":"Falsificar esta copia"}</button></div>`}).join("");
+  $("nodes").querySelectorAll("button").forEach(b=>b.onclick=()=>{N4[+b.dataset.n]^=1;voted=null;const k=N4.reduce((a,b)=>a+b,0);
+    verdict("",k?`${k===1?"Un nodo tiene":k+" nodos tienen"} una copia distinta, con todos sus bloques bien minados. Pulsa votar.`:"Las tres copias coinciden. Falsifica un nodo para ver cómo responde la red.");draw4()});
+}
+const verdict=(cls,t)=>{const v=$("verdict");v.className="verdict "+cls;v.textContent=t};
+$("vote").onclick=()=>{const k=N4.reduce((a,b)=>a+b,0);voted={win:k>=2?1:0};draw4();
+  if(k===0)verdict("good","Unanimidad: las tres copias son idénticas, no hay nada que resolver.");
+  else if(k===1)verdict("good","Dos nodos coinciden y rechazan la copia falsificada. El atacante hizo todo el trabajo de minado y aun así perdió: no basta con engañar a un ordenador.");
+  else if(k===2)verdict("bad","La versión falsa gana por dos a uno. Es el ataque del 51 %: quien controla la mayoría de la red reescribe la historia. Por eso importa que haya muchos nodos independientes.");
+  else verdict("bad","Los tres nodos tienen la versión falsa. Ya no queda nadie que recuerde la original.")};
+$("n4r").onclick=()=>{N4=[0,0,0];voted=null;verdict("","Las tres copias coinciden. Falsifica un nodo para ver cómo responde la red.");draw4()};
+
+/* ---------- 05 crédito ---------- */
+const WHO={v:"Verificador independiente",c:"Cooperativa Río Verde",a:"Aerolínea Cóndor",b:"Cementos Andina"};
+const ACTS=[{t:"El verificador emite el crédito a la cooperativa",k:"issue"},{t:"La cooperativa lo vende a la aerolínea",k:"tr",from:"c",to:"a"},
+  {t:"La cooperativa lo vende a la cementera",k:"tr",from:"c",to:"b"},{t:"La aerolínea lo revende a la cementera",k:"tr",from:"a",to:"b"},
+  {t:"La aerolínea lo retira para compensar un vuelo",k:"ret",from:"a"},{t:"La cementera lo retira para compensar su producción",k:"ret",from:"b"}];
+let TK,LG;
+function reset5(){TK={issued:false,owner:null,retired:false};LG=[];draw5()}
+function act(a){
+  let why=null,txt=a.t;
+  if(a.k==="issue"){if(TK.issued)why="Este crédito ya existe: no se puede emitir dos veces la misma tonelada."}
+  else if(!TK.issued)why="El crédito todavía no se ha emitido.";
+  else if(TK.retired)why="El crédito está retirado. Su beneficio ambiental ya se usó y no puede moverse más.";
+  else if(TK.owner!==a.from)why="Quien intenta la operación no es el titular. El titular actual es "+WHO[TK.owner]+".";
+  if(why){LG.unshift({rej:true,txt,why})}
+  else{if(a.k==="issue"){TK.issued=true;TK.owner="c"}else if(a.k==="tr")TK.owner=a.to;else TK.retired=true;
+    const chain=LG.filter(e=>!e.rej),b={n:chain.length+1,prev:chain.length?chain[0].hash:"0".repeat(64),data:txt,nonce:0,hash:""};mineSync(b,2);
+    LG.unshift({rej:false,txt,n:b.n,hash:b.hash})}
+  draw5(true);
+}
+function draw5(pop){
+  $("actions").innerHTML=ACTS.map((a,i)=>`<button class="btn ghost" data-i="${i}">${a.t}</button>`).join("");
+  $("actions").querySelectorAll("button").forEach(b=>b.onclick=()=>act(ACTS[+b.dataset.i]));
+  $("tkown").textContent=TK.owner?WHO[TK.owner]:"Nadie todavía";
+  $("tkstate").textContent=!TK.issued?"Pendiente de verificación":TK.retired?"Retirado: ya compensó una tonelada":"Activo: puede venderse o retirarse";
+  setStamp($("tkst"),!TK.issued?"wait":TK.retired?"bad":"",!TK.issued?"Sin emitir":TK.retired?"Retirado":"Activo");
+  $("ledger").innerHTML=LG.length?LG.map(e=>e.rej?`<div class="entry rej"><div class="t">Rechazado<span>no entra en la cadena</span></div><p><b>${esc(e.txt)}.</b> ${esc(e.why)}</p></div>`
+    :`<div class="entry"><div class="t">${esc(e.txt)}<span>Bloque ${e.n}</span></div><div class="fp tiny" style="background:${strip(e.hash)}"></div><p class="hex">${short(e.hash)}</p></div>`).join("")
+    :'<p class="empty">Todavía no hay movimientos. Empieza emitiendo el crédito, o intenta venderlo antes de que exista.</p>';
+}
+$("tkr").onclick=reset5;
+
+/* ---------- preguntas y progreso ---------- */
+const STEPS=[["huella","Huella"],["bloque","Bloque"],["cadena","Cadena"],["red","Red"],["credito","Crédito"]];
+const QS=[
+ {q:"Cambias una coma en un contrato de 200 páginas. ¿Qué le pasa a su huella?",o:["Cambia solo el final","Cambia por completo","No cambia, el texto es casi igual"],a:1,
+  ok:"Un cambio mínimo produce una huella sin parecido con la anterior. Por eso sirve para detectar cualquier alteración.",no:"Mira el contador del paso 1: con una sola letra cambian casi todos los caracteres."},
+ {q:"¿Por qué minar un bloque cuesta trabajo?",o:["Porque hay que probar números hasta que la huella cumpla la regla","Porque los datos del bloque se cifran con una contraseña","Porque un banco central debe autorizarlo"],a:0,
+  ok:"No existe fórmula para acertar: solo queda probar. Verificar el resultado, en cambio, es inmediato.",no:"En el bloque no hay contraseñas ni autorizaciones. Revisa qué cambia mientras se mina."},
+ {q:"Alguien altera el bloque 2 de una cadena de 4. ¿Qué debe hacer para que su copia vuelva a ser válida?",o:["Reminar solo el bloque 2","Reminar los bloques 2, 3 y 4","Nada: los demás bloques no dependen del 2"],a:1,
+  ok:"Cada bloque guarda la huella del anterior, así que el cambio se propaga hasta el final.",no:"Edita el bloque 2 en el paso 3 y fíjate en cuántos sellos se rompen."},
+ {q:"Un atacante controla uno de los tres nodos y reescribe su copia, minado incluido. ¿Qué ocurre al votar?",o:["La red adopta su versión porque está bien minada","La mayoría rechaza su copia","La red se detiene hasta que intervenga un juez"],a:1,
+  ok:"Una copia bien minada no basta: tiene que coincidir con la de la mayoría.",no:"Prueba a falsificar un solo nodo en el paso 4 y pulsa votar."},
+ {q:"La cadena impide usar dos veces un crédito de carbono. ¿Qué NO puede garantizar?",o:["Que el crédito tenga un único titular","Que un crédito retirado no vuelva a venderse","Que el bosque exista y siga en pie"],a:2,
+  ok:"La cadena protege el registro, no la realidad física. Esa parte depende de la verificación sobre el terreno.",no:"Eso sí lo garantiza el registro. Piensa en qué dato llega desde fuera de la cadena."}];
+const solved=new Set();
+$("nav").innerHTML=STEPS.map((s,i)=>`<a href="#${s[0]}" id="nv${i}"><span class="n">${i+1}</span><span class="t">${s[1]}</span></a>`).join("");
+document.querySelectorAll(".quiz").forEach(box=>{const i=+box.dataset.q,Q=QS[i];
+  box.innerHTML=`<p class="q">${Q.q}</p><div class="opts">${Q.o.map((o,j)=>`<button data-j="${j}">${o}</button>`).join("")}</div><p class="fb" aria-live="polite"></p>`;
+  box.querySelectorAll("button").forEach(b=>b.onclick=()=>{const j=+b.dataset.j,good=j===Q.a;
+    box.querySelectorAll("button").forEach(x=>x.classList.remove("no"));b.classList.add(good?"ok":"no");
+    box.querySelector(".fb").textContent=(good?"Correcto. ":"Todavía no. ")+(good?Q.ok:Q.no);
+    if(good){solved.add(i);$("nv"+i).classList.add("done");$("score").textContent=solved.size+" de 5 resueltas";}})});
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){const i=STEPS.findIndex(s=>s[0]===e.target.id);
+  document.querySelectorAll("#nav a").forEach((a,k)=>a.classList.toggle("on",k===i))}}),{rootMargin:"-40% 0px -55% 0px"});
+STEPS.forEach(s=>io.observe($(s[0])));
+
+/* ---------- arranque ---------- */
+upd1();rosette();spin();
+B2.data=data2();mineSync(B2,3);show2(true,"Bloque sellado: su huella empieza por 000.");
+draw3(true);draw4();reset5();
+</script>
+</body>
+</html>
